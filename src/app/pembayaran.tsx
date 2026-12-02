@@ -29,8 +29,7 @@ export default function PembayaranScreen() {
   }>();
 
   const seats: number[] = params.seats ? JSON.parse(params.seats) : [];
-  const passengers: { name: string; phone: string; address: string }[] =
-    params.passengers ? JSON.parse(params.passengers) : [];
+  const passengers: { name: string; phone: string; address: string; latitude?: number | null; longitude?: number | null }[] =    params.passengers ? JSON.parse(params.passengers) : [];
 
   const pricePerTicket = Number(params.price) || 0;
   const passengerCount = seats.length;
@@ -62,6 +61,8 @@ export default function PembayaranScreen() {
           phone: passengers[index]?.phone || null,
           seat: seat,
           address: passengers[index]?.address || null,
+          latitude: passengers[index]?.latitude || null,
+          longitude: passengers[index]?.longitude || null,
         })),
         payment_method: "midtrans",
       });

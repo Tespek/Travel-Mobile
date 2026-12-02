@@ -1,6 +1,8 @@
+import api from "@/services/api";
+import { useAuthStore } from "@/stores/authStore";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   SafeAreaView,
@@ -14,12 +16,31 @@ import {
 export default function DetailPerjalananScreen() {
   const router = useRouter();
 
+  const { user } = useAuthStore();
+  const [schedule, setSchedule] = useState<any>(null);
+
+  useEffect(() => {
+    api.get("/driver/schedule")
+      .then((res) => setSchedule(res.data.data))
+      .catch(() => {});
+  }, []);
+
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return "-";
+    const clean = dateStr.includes("T") ? dateStr.split("T")[0] : dateStr;
+    const date = new Date(clean + "T00:00:00");
+    if (isNaN(date.getTime())) return dateStr;
+    return date.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  };
+
+
   // State untuk melacak status perjalanan
   const [statusPerjalanan, setStatusPerjalanan] = useState("Segera berangkat");
   const [warnaStatus, setWarnaStatus] = useState("amber");
 
   // Fungsi saat tombol "Mulai Perjalanan" diklik
   const handleMulaiPerjalanan = () => {
+    if (!schedule?.id) return;
     Alert.alert(
       "Mulai Perjalanan",
       "Apakah Anda yakin ingin memulai perjalanan ini sekarang?",
@@ -27,10 +48,18 @@ export default function DetailPerjalananScreen() {
         { text: "Batal", style: "cancel" },
         {
           text: "Ya, Mulai",
-          onPress: () => {
-            setStatusPerjalanan("Sedang Berlangsung");
-            setWarnaStatus("blue");
-            Alert.alert("Berhasil", "Perjalanan dimulai! Hati-hati di jalan.");
+          onPress: async () => {
+            try {
+              await api.patch(`/driver/schedule/${schedule.id}/status`, {
+                pickup_status: "on_the_way",
+                note: "Driver memulai perjalanan",
+              });
+              setStatusPerjalanan("Sedang Berlangsung");
+              setWarnaStatus("blue");
+              Alert.alert("Berhasil", "Perjalanan dimulai! Hati-hati di jalan.");
+            } catch {
+              Alert.alert("Gagal", "Tidak dapat memperbarui status.");
+            }
           },
         },
       ],
@@ -39,6 +68,7 @@ export default function DetailPerjalananScreen() {
 
   // Fungsi saat tombol "Selesaikan Perjalanan" diklik
   const handleSelesaikanPerjalanan = () => {
+    if (!schedule?.id) return;
     Alert.alert(
       "Selesaikan Perjalanan",
       "Pastikan Anda telah sampai di tujuan akhir. Selesaikan perjalanan?",
@@ -46,19 +76,22 @@ export default function DetailPerjalananScreen() {
         { text: "Batal", style: "cancel" },
         {
           text: "Selesai",
-          onPress: () => {
-            setStatusPerjalanan("Selesai");
-            setWarnaStatus("green");
-            Alert.alert(
-              "Perjalanan Selesai",
-              "Tugas berhasil diselesaikan dan masuk ke riwayat.",
-              [
-                {
-                  text: "OK",
-                  onPress: () => router.push("/riwayat-perjalanan"),
-                },
-              ],
-            );
+          onPress: async () => {
+            try {
+              await api.patch(`/driver/schedule/${schedule.id}/status`, {
+                pickup_status: "completed",
+                note: "Perjalanan selesai oleh driver",
+              });
+              setStatusPerjalanan("Selesai");
+              setWarnaStatus("green");
+              Alert.alert(
+                "Perjalanan Selesai",
+                "Tugas berhasil diselesaikan dan masuk ke riwayat.",
+                [{ text: "OK", onPress: () => router.push("/riwayat-perjalanan") }],
+              );
+            } catch {
+              Alert.alert("Gagal", "Tidak dapat memperbarui status.");
+            }
           },
         },
       ],
@@ -67,7 +100,7 @@ export default function DetailPerjalananScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-[#0D3B66]">
-      <StatusBar barStyle="light-content" backgroundColor="#0D3B66" />
+      <StatusBar barStyle="light-content" />
       <View className="flex-1 bg-[#F8FAFC]">
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -115,7 +148,7 @@ export default function DetailPerjalananScreen() {
             <View className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 mb-6">
               <View className="flex-row justify-between items-center mb-4">
                 <Text className="text-xs text-gray-500">
-                  PT Bintang Lestari Putra
+                  Jadwal Aktif
                 </Text>
                 {/* Badge Status Dinamis */}
                 <View
@@ -142,46 +175,29 @@ export default function DetailPerjalananScreen() {
               </View>
 
               <View className="flex-row items-center mb-4">
-                <Text className="text-xl font-bold text-[#1e293b]">
-                  Banda Aceh
-                </Text>
-                <Ionicons
-                  name="arrow-forward"
-                  size={18}
-                  color="#0CA789"
-                  style={{ marginHorizontal: 12 }}
-                />
-                <Text className="text-xl font-bold text-[#1e293b]">Medan</Text>
+                <Text className="text-xl font-bold text-[#1e293b]">{schedule?.origin ?? "-"}</Text>
+                <Ionicons name="arrow-forward" size={18} color="#0CA789" style={{ marginHorizontal: 12 }} />
+                <Text className="text-xl font-bold text-[#1e293b]">{schedule?.destination ?? "-"}</Text>
               </View>
 
               <View className="flex-row items-center mb-2">
                 <Ionicons name="time-outline" size={14} color="#64748b" />
-                <Text className="text-xs text-gray-500 ml-1.5 mr-4">
-                  08.00 WIB
-                </Text>
+                <Text className="text-xs text-gray-500 ml-1.5 mr-4">{schedule?.departure_time?.substring(0, 5) ?? "-"} WIB</Text>
                 <Ionicons name="bus-outline" size={14} color="#64748b" />
-                <Text className="text-xs text-gray-500 ml-1.5">
-                  Toyota Hiace - 10 kursi
-                </Text>
+                <Text className="text-xs text-gray-500 ml-1.5">{schedule?.vehicle_brand ?? "-"} - {schedule?.vehicle_capacity ?? "-"} kursi</Text>
               </View>
               <View className="flex-row items-center mb-6">
                 <Ionicons name="person-outline" size={14} color="#64748b" />
-                <Text className="text-xs text-gray-500 ml-1.5">
-                  7 penumpang
-                </Text>
+                <Text className="text-xs text-gray-500 ml-1.5">{schedule?.passenger_count ?? "-"} penumpang</Text>
               </View>
 
               <View className="flex-row justify-between mb-2">
-                <Text className="text-xs text-gray-400">Nomor perjalanan</Text>
-                <Text className="text-xs font-bold text-[#1e293b]">
-                  BLP-291026-08
-                </Text>
+                <Text className="text-xs text-gray-400">ID Jadwal</Text>
+                <Text className="text-xs font-bold text-[#1e293b]">#{schedule?.id ?? "-"}</Text>
               </View>
               <View className="flex-row justify-between mb-4">
                 <Text className="text-xs text-gray-400">Tanggal</Text>
-                <Text className="text-xs font-bold text-[#1e293b]">
-                  29 Oktober 2026
-                </Text>
+                <Text className="text-xs font-bold text-[#1e293b]">{formatDate(schedule?.departure_date ?? "")}</Text>
               </View>
             </View>
 
@@ -189,15 +205,11 @@ export default function DetailPerjalananScreen() {
             <View className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 mb-6">
               <View className="flex-row justify-between mb-3">
                 <Text className="text-xs text-gray-400">Driver</Text>
-                <Text className="text-xs font-bold text-[#1e293b]">
-                  Andi Saputra
-                </Text>
+                <Text className="text-xs font-bold text-[#1e293b]">{user?.name ?? "-"}</Text>
               </View>
               <View className="flex-row justify-between mb-3">
                 <Text className="text-xs text-gray-400">Kendaraan</Text>
-                <Text className="text-xs font-bold text-[#1e293b]">
-                  Toyota Hiace - BLP 01
-                </Text>
+                <Text className="text-xs font-bold text-[#1e293b]">{schedule?.vehicle_brand ?? "-"}</Text>
               </View>
               <View className="flex-row justify-between mb-3">
                 <Text className="text-xs text-gray-400">Titik awal</Text>
@@ -212,7 +224,7 @@ export default function DetailPerjalananScreen() {
 
               {/* Tombol Lihat Rute */}
               <TouchableOpacity
-                onPress={() => router.push("/rute-penjemputan")}
+                onPress={() => router.push("/lokasi-jemput" as any)}
                 className="w-full bg-[#0CA789] py-3.5 rounded-xl items-center mb-4"
               >
                 <Text className="text-white text-sm font-bold">

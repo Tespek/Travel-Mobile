@@ -1,119 +1,74 @@
+import api from "@/services/api";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
 import {
+  Alert,
   Modal,
   SafeAreaView,
   ScrollView,
   StatusBar,
   Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 
 export default function PenumpangScreen() {
+  const { schedule_id } = useLocalSearchParams<{ schedule_id?: string }>();
+  const [seats, setSeats] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isModalVisible, setModalVisible] = useState(false);
-  const [passengerToConfirm, setPassengerToConfirm] = useState({
-    name: "",
-    seat: 0,
-  });
+  const [passengerToConfirm, setPassengerToConfirm] = useState({ name: "", seat: 0, id: 0 });
 
-  const [seats, setSeats] = useState([
-    {
-      id: 1,
-      name: "Nadia",
-      fullName: "Nadia Putri",
-      pickup: "Terminal utama",
-      empty: false,
-      status: "Belum naik",
-    },
-    {
-      id: 2,
-      name: "Rizky",
-      fullName: "Rizky Maulana",
-      pickup: "Pool mitra",
-      empty: false,
-      status: "Belum naik",
-    },
-    {
-      id: 3,
-      name: "Siti",
-      fullName: "Siti Aisyah",
-      pickup: "Simpang Lima",
-      empty: false,
-      status: "Sudah naik",
-    },
-    {
-      id: 4,
-      name: "Fajar",
-      fullName: "Fajar Nugraha",
-      pickup: "Terminal utama",
-      empty: false,
-      status: "Belum naik",
-    },
-    {
-      id: 5,
-      name: "Dina",
-      fullName: "Dina Mariana",
-      pickup: "Pool mitra",
-      empty: false,
-      status: "Belum naik",
-    },
-    {
-      id: 6,
-      name: "Arif",
-      fullName: "Arif Rahman",
-      pickup: "Simpang Lima",
-      empty: false,
-      status: "Belum naik",
-    },
-    {
-      id: 7,
-      name: "Maya",
-      fullName: "Maya Sari",
-      pickup: "Terminal utama",
-      empty: false,
-      status: "Belum naik",
-    },
-    {
-      id: 8,
-      name: "Kosong",
-      fullName: "",
-      pickup: "",
-      empty: true,
-      status: "",
-    },
-    {
-      id: 9,
-      name: "Kosong",
-      fullName: "",
-      pickup: "",
-      empty: true,
-      status: "",
-    },
-    {
-      id: 10,
-      name: "Kosong",
-      fullName: "",
-      pickup: "",
-      empty: true,
-      status: "",
-    },
-  ]);
+  useEffect(() => {
+    const fetchPassengers = async () => {
+      try {
+        let schedId = schedule_id;
+        if (!schedId) {
+          const schedRes = await api.get("/driver/schedule");
+          schedId = schedRes.data.data?.id;
+        }
+        if (schedId) {
+          const res = await api.get(`/driver/schedule/${schedId}/passengers`);
+          const data = res.data.data ?? [];
+          setSeats(data.map((b: any) => ({
+            id: b.seat_number,
+            bookingId: b.id,
+            name: b.passenger_name?.split(" ")[0] ?? "-",
+            fullName: b.passenger_name ?? "-",
+            phone: b.passenger_phone ?? "-",
+            pickup: b.pickup_address ?? (b.pickup_type === "pool" ? "Terminal" : "Jemput"),
+            pickup_latitude: b.pickup_latitude,
+            pickup_longitude: b.pickup_longitude,
+            empty: false,
+            status: b.pickup_status === "picked_up" ? "Sudah naik" : "Belum naik",
+          })));
+        }
+      } catch {
+        Alert.alert("Error", "Gagal memuat data penumpang.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchPassengers();
+  }, [schedule_id]);
 
-  const handleConfirmClick = (name: string, seat: number) => {
-    setPassengerToConfirm({ name, seat });
+  const handleConfirmClick = (name: string, seat: number, bookingId: number) => {
+    setPassengerToConfirm({ name, seat, id: bookingId });
     setModalVisible(true);
   };
 
-  const handleConfirmAction = () => {
-    const updatedSeats = seats?.map((seat) => {
-      if (seat.id === passengerToConfirm.seat) {
-        return { ...seat, status: "Sudah naik" };
-      }
-      return seat;
-    });
-
-    setSeats(updatedSeats);
+  const handleConfirmAction = async () => {
+    try {
+      await api.patch(`/bookings/${passengerToConfirm.id}/pickup-status`, {
+        pickup_status: "picked_up"
+      });
+      setSeats((prev) => prev.map((s) =>
+        s.id === passengerToConfirm.seat ? { ...s, status: "Sudah naik" } : s
+      ));
+    } catch {
+      Alert.alert("Error", "Gagal mengkonfirmasi penumpang.");
+    }
     setModalVisible(false);
   };
 
@@ -164,7 +119,7 @@ export default function PenumpangScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-[#0D3B66]">
-      <StatusBar barStyle="light-content" backgroundColor="#0D3B66" />
+      <StatusBar barStyle="light-content" />
 
       <View className="flex-1 bg-[#F8FAFC]">
         <ScrollView
@@ -202,7 +157,7 @@ export default function PenumpangScreen() {
               Daftar Penumpang
             </Text>
             <Text className="text-xs text-gray-500 mb-6">
-              Total 7 penumpang. Tandai setelah penumpang naik.
+              Total {seats.filter(s => !s.empty).length} penumpang. Tandai setelah penumpang naik.
             </Text>
 
             {/* KARTU DENAH KURSI TOYOTA HIACE */}
@@ -225,7 +180,7 @@ export default function PenumpangScreen() {
                   {/* Kotak Driver (Simulasi) */}
                   <View className="flex-1 border border-dashed border-gray-300 rounded-xl py-3 mx-1 items-center bg-gray-100/50">
                     <Ionicons
-                      name="steering-wheel-outline"
+                      name="car-outline"
                       size={16}
                       color="#9CA3AF"
                     />
@@ -301,8 +256,30 @@ export default function PenumpangScreen() {
                           {passenger.fullName}
                         </Text>
                         <Text className="text-[11px] text-gray-500 mt-0.5">
-                          Kursi {passenger.id} · Jemput: {passenger.pickup}
+                          Kursi {passenger.id}
                         </Text>
+                        {passenger.phone && passenger.phone !== "-" && (
+                          <Text className="text-[11px] text-gray-500 mt-0.5">
+                            📞 {passenger.phone}
+                          </Text>
+                        )}
+                        <Text className="text-[11px] text-gray-500 mt-0.5">
+                          📍 {passenger.pickup}
+                        </Text>
+                        {passenger.pickup_latitude && passenger.pickup_longitude && (
+                          <TouchableOpacity
+                            onPress={() => {
+                              const url = `https://www.google.com/maps/dir/?api=1&destination=${passenger.pickup_latitude},${passenger.pickup_longitude}&travelmode=driving`;
+                              require("react-native").Linking.openURL(url);
+                            }}
+                            className="mt-1 flex-row items-center"
+                          >
+                            <Ionicons name="navigate-outline" size={12} color="#0CA789" />
+                            <Text className="text-[11px] text-[#0CA789] font-bold ml-1">
+                              Navigasi ke lokasi jemput
+                            </Text>
+                          </TouchableOpacity>
+                        )}
                       </View>
                     </View>
 
@@ -328,7 +305,7 @@ export default function PenumpangScreen() {
                   {passenger.status !== "Sudah naik" && (
                     <TouchableOpacity
                       onPress={() =>
-                        handleConfirmClick(passenger.fullName, passenger.id)
+                        handleConfirmClick(passenger.fullName, passenger.id, passenger.bookingId)
                       }
                       className="w-full bg-[#0CA789] py-3.5 rounded-xl items-center"
                     >

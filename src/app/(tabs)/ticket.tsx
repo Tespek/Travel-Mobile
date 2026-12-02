@@ -54,8 +54,7 @@ export default function TiketDigitalScreen() {
   return (
     <SafeAreaView
       className="flex-1 bg-[#F8FAFC]"
-      style={{ paddingTop: Platform.OS === "android" ? StatusBar.currentHeight : 0 }}
-    >
+      style={{ paddingTop: Platform.OS === "android" ? StatusBar.currentHeight : 0 }}>
       {/* HEADER */}
       <View className="px-5 pt-4 pb-2 flex-row justify-between items-center bg-[#F8FAFC]">
         <View>
@@ -209,11 +208,15 @@ export default function TiketDigitalScreen() {
                   </View>
                 </View>
 
-                {/* Barcode simulasi */}
+                {/* Barcode dari kode booking */}
                 <View className="bg-white/10 p-3 rounded-xl items-center">
                   <View className="flex-row items-center justify-center h-8">
-                    {[1, 2, 0.5, 1.5, 3, 1, 0.5, 2, 1, 0.5].map((w, i) => (
-                      <View key={i} style={{ width: w * 4 }} className="h-full bg-white mx-0.5" />
+                    {selectedBooking.booking_code.split("").map((char, i) => (
+                      <View
+                        key={i}
+                        style={{ width: (char.charCodeAt(0) % 3) + 1 }}
+                        className="h-full bg-white mx-0.5"
+                      />
                     ))}
                   </View>
                   <Text className="text-[10px] text-blue-200 font-mono tracking-widest mt-2">

@@ -47,16 +47,6 @@ export default function WelcomeDriverScreen() {
             </Text>
           </TouchableOpacity>
 
-          {/* Tombol Daftar */}
-          <TouchableOpacity
-            onPress={() => router.push("/(auth)/register-driver")} // <-- SUDAH DIPERBAIKI MENGARAH KE REGISTER DRIVER
-            className="bg-[#F8FAFC] py-4 rounded-xl items-center mb-8 border border-gray-100"
-          >
-            <Text className="text-[#0D3B66] text-base font-bold">
-              Buat akun driver baru
-            </Text>
-          </TouchableOpacity>
-
           {/* Footer */}
           <Text className="text-center text-xs text-gray-400 px-4">
             Dengan melanjutkan, kamu menyetujui{" "}

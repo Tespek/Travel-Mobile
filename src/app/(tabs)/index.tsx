@@ -2,20 +2,20 @@
 import { getCities, type City } from "@/services/scheduleService";
 import { useAuthStore } from "@/stores/authStore";
 import { Ionicons } from "@expo/vector-icons";
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Modal,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    FlatList,
+    Modal,
+    ScrollView,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import DateTimePicker from "@react-native-community/datetimepicker";
 
 
 export default function HomeScreen() {
@@ -63,8 +63,12 @@ export default function HomeScreen() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     if (date < today) return;
-    setDepartureDate(date.toISOString().split("T")[0]);
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    setDepartureDate(`${y}-${m}-${d}`);
   };
+
 
   const formatDisplayDate = (dateStr: string) => {
     const date = new Date(dateStr + "T00:00:00");
@@ -219,7 +223,6 @@ export default function HomeScreen() {
           {[
             { icon: "search-outline", label: "Cari bus", route: "/(tabs)/search" },
             { icon: "ticket-outline", label: "Tiket saya", route: "/(tabs)/ticket" },
-            { icon: "heart-outline", label: "Favorit", route: null },
             { icon: "person-outline", label: "Akun", route: "/(tabs)/profile" },
           ].map((item, idx) => (
             <TouchableOpacity

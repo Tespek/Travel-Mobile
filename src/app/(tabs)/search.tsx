@@ -58,6 +58,18 @@ export default function SearchScreen() {
   const [activeFilter, setActiveFilter] = useState("Direkomendasikan");
   const [isFilterVisible, setFilterVisible] = useState(false);
 
+  // Re-sort saat filter berubah
+  useEffect(() => {
+    if (schedules.length === 0) return;
+    const sorted = [...schedules];
+    if (activeFilter === "Harga termurah ↑") {
+      sorted.sort((a, b) => a.route.price - b.route.price);
+    } else {
+      sorted.sort((a, b) => a.departure_time.localeCompare(b.departure_time));
+    }
+    setSchedules(sorted);
+  }, [activeFilter]);
+
   // Ambil daftar kota
   useEffect(() => {
     getCities()
@@ -72,7 +84,7 @@ export default function SearchScreen() {
     setDestinationCity(temp);
   };
 
-  const handleSearch = () => {
+  const handleSearch = (filterOverride?: string) => {
     if (!originCity || !destinationCity) {
       Alert.alert("Peringatan", "Pilih kota asal dan tujuan terlebih dahulu.");
       return;
@@ -91,11 +103,9 @@ export default function SearchScreen() {
       departure_date: departureDate,
     })
       .then((data) => {
-        // Sort sesuai filter aktif
-        if (activeFilter === "Harga termurah ↑") {
+        const filter = filterOverride ?? activeFilter;
+        if (filter === "Harga termurah ↑") {
           data.sort((a, b) => a.route.price - b.route.price);
-        } else if (activeFilter === "Jam berangkat") {
-          data.sort((a, b) => a.departure_time.localeCompare(b.departure_time));
         }
         setSchedules(data);
       })
@@ -109,8 +119,12 @@ export default function SearchScreen() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     if (date < today) return;
-    setDepartureDate(date.toISOString().split("T")[0]);
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    setDepartureDate(`${y}-${m}-${d}`);
   };
+
 
   const formatDisplayDate = (dateStr: string) => {
     const date = new Date(dateStr + "T00:00:00");
@@ -145,10 +159,10 @@ export default function SearchScreen() {
             </View>
             <View className="flex-1 pr-2">
               <Text className="text-base font-bold text-gray-900 leading-tight">
-                {item.vehicle.brand}
+                {item.operator?.name ?? item.vehicle.brand}
               </Text>
               <Text className="text-xs text-gray-500 mt-1">
-                No. Plat: {item.vehicle.plate_number}
+                {item.vehicle.brand} • {item.vehicle.plate_number}
               </Text>
             </View>
           </View>
@@ -271,7 +285,7 @@ export default function SearchScreen() {
             <Ionicons name="chevron-forward" size={18} color="#0D3B66" />
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={handleSearch} className="ml-2 bg-[#0D3B66] px-4 py-3 rounded-xl">
+          <TouchableOpacity onPress={() => handleSearch()} className="ml-2 bg-[#0D3B66] px-4 py-3 rounded-xl">
             <Ionicons name="search" size={18} color="white" />
           </TouchableOpacity>
         </View>
@@ -300,7 +314,6 @@ export default function SearchScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <FilterChip label="Direkomendasikan" />
               <FilterChip label="Harga termurah ↑" />
-              <FilterChip label="Jam berangkat" />
             </ScrollView>
             <TouchableOpacity
               onPress={() => setFilterVisible(true)}
@@ -423,10 +436,10 @@ export default function SearchScreen() {
                 <Ionicons name="close" size={20} color="#0D3B66" />
               </TouchableOpacity>
             </View>
-            {["Direkomendasikan", "Harga termurah ↑", "Jam berangkat"].map((label) => (
+            {["Direkomendasikan", "Harga termurah ↑"].map((label) => (
               <TouchableOpacity
                 key={label}
-                onPress={() => { setActiveFilter(label); setFilterVisible(false); handleSearch(); }}
+                onPress={() => { setActiveFilter(label); setFilterVisible(false); handleSearch(label); }}
                 className="flex-row items-center justify-between py-3 border-b border-gray-50"
               >
                 <Text className="text-gray-700 font-medium">{label}</Text>

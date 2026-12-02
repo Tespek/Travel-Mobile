@@ -25,11 +25,14 @@ export default function PusatBantuanScreen() {
       );
       return;
     }
-    // Simulasi pengiriman pesan
-    Alert.alert(
-      "Terkirim!",
-      "Pesan bantuanmu sudah kami terima. Tim CS kami akan segera merespons.",
-    );
+  // Buka WhatsApp ke nomor CS
+  const { Linking } = require("react-native");
+  const nomorCS = "6281234567890"; // ganti dengan nomor CS yang sebenarnya
+  const pesanWA = encodeURIComponent(`Halo, saya butuh bantuan:\n\n${pesan}`);
+  Linking.openURL(`https://wa.me/${nomorCS}?text=${pesanWA}`).catch(() => {
+    Alert.alert("Gagal", "Tidak dapat membuka WhatsApp.");
+  });
+
     setPesan(""); // Kosongkan kolom setelah dikirim
   };
 

@@ -65,13 +65,21 @@ export default function MidtransPaymentScreen() {
     try {
       const data = JSON.parse(event.nativeEvent.data);
 
-      if (data.type === 'SUCCESS' || data.type === 'PENDING') {
+      // Midtrans bisa mengirim type: SUCCESS, PENDING, finish, atau result
+      const isSuccess = data.type === 'SUCCESS' ||
+        data.type === 'finish' ||
+        (data.result && ['capture', 'settlement', 'pending'].includes(data.result?.transaction_status));
+
+      if (isSuccess || data.type === 'PENDING') {
+        const transactionStatus = data.result?.transaction_status ?? 
+          (data.type === 'SUCCESS' || data.type === 'finish' ? 'settlement' : 'pending');
+
         // Update status booking di backend
         try {
           const { default: api } = await import("../services/api");
           await api.post("/payment/status", {
             booking_code: params.booking_code,
-            transaction_status: data.type === 'SUCCESS' ? 'settlement' : 'pending',
+            transaction_status: transactionStatus,
           });
         } catch {}
 

@@ -24,6 +24,10 @@ export interface Schedule {
     plate_number: string;
     capacity: number;
   };
+  operator?: {
+  id: number;
+  name: string;
+  };
 }
 
 export const getCities = async (): Promise<City[]> => {

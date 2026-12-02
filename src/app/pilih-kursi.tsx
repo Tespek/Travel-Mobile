@@ -1,7 +1,7 @@
 /// <reference types="nativewind/types" />
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     Platform,
     SafeAreaView,
@@ -11,6 +11,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import api from "../services/api";
 
 export default function PilihKursiScreen() {
   const router = useRouter();
@@ -37,8 +38,18 @@ export default function PilihKursiScreen() {
 
   const [passengerCount, setPassengerCount] = useState(1);
   const [selectedSeats, setSelectedSeats] = useState<number[]>([]);
+  
+  const [bookedSeats, setBookedSeats] = useState<number[]>([]);
 
-  const bookedSeats: number[] = [];
+  useEffect(() => {
+    if (schedule_id) {
+      api.get(`/schedules/${schedule_id}/booked-seats`)
+        .then((res) => {
+          setBookedSeats((res.data.data ?? []).map(Number));
+        })
+        .catch(() => {});
+    }
+  }, [schedule_id]);
 
   const handleIncrease = () => {
     if (passengerCount < 6) setPassengerCount((prev) => prev + 1);
@@ -84,8 +95,8 @@ export default function PilihKursiScreen() {
       bgColor = "bg-[#BCA37F]";
       borderColor = "border-[#8C7A61]";
     } else if (isBooked) {
-      bgColor = "bg-[#D1D5DB]";
-      borderColor = "border-[#9CA3AF]";
+      bgColor = "bg-red-400";
+      borderColor = "border-red-500";
     } else if (isSelected) {
       bgColor = "bg-[#00B4D8]";
       borderColor = "border-[#0D3B66]";
@@ -233,6 +244,10 @@ export default function PilihKursiScreen() {
             <View className="flex-row items-center">
               <View className="w-4 h-4 rounded bg-[#D1D5DB] mr-1" />
               <Text className="text-[10px] text-gray-500">Dipesan</Text>
+            </View>
+            <View className="flex-row items-center">
+              <View className="w-4 h-4 rounded bg-red-400 mr-1" />
+              <Text className="text-[10px] text-gray-500">Sudah dipesan</Text>
             </View>
           </View>
         </View>

@@ -76,7 +76,9 @@ function ScheduleCard({
         <View className="flex-row gap-3">
           <View className="flex-row items-center gap-1">
             <Text className="text-slate-400 text-xs">🚐</Text>
-            <Text className="text-slate-500 text-xs">{schedule.vehicle.brand}</Text>
+            <Text className="text-slate-500 text-xs">
+              {schedule.operator?.name ?? schedule.vehicle.brand}
+            </Text>
           </View>
           <View className="flex-row items-center gap-1">
             <Text className="text-slate-400 text-xs">⏱</Text>

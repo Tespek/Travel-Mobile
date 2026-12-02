@@ -53,7 +53,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ isLoading: true });
     try {
       const response = await api.post("/login", { email, password });
-      console.log("LOGIN RESPONSE:", JSON.stringify(response.data));
       const { token, user } = response.data;
       await SecureStore.setItemAsync("auth_token", token);
       set({ token, user, isLoading: false });
@@ -74,7 +73,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         password_confirmation: passwordConfirmation,
         role,
       });
-      console.log("REGISTER RESPONSE:", JSON.stringify(response.data));
       const { token, user } = response.data;
       await SecureStore.setItemAsync("auth_token", token);
       set({ token, user, isLoading: false });

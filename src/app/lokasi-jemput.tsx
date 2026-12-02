@@ -1,55 +1,68 @@
+/// <reference types="nativewind/types" />
+import api from "@/services/api";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import {
-  Alert,
-  SafeAreaView,
-  ScrollView,
-  StatusBar,
-  Text,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    Linking,
+    SafeAreaView,
+    ScrollView,
+    StatusBar,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 
 export default function RutePenjemputanScreen() {
   const router = useRouter();
+  const { schedule_id } = useLocalSearchParams<{ schedule_id?: string }>();
 
-  // Data penumpang berdasarkan titik jemput
-  const dataTitikJemput = {
-    "Terminal Utama": {
-      waktu: "08.00 WIB",
-      info: "1. Dina Melisa (Kursi 01) - Telp: 0812-3456-7890\n2. Ahmad Fauzi (Kursi 02) - Telp: 0813-9876-5432",
-    },
-    "Pool Mitra": {
-      waktu: "08.10 WIB",
-      info: "1. Siti Rahma (Kursi 03) - Telp: 0821-1122-3344",
-    },
-    "Titik Jemput A": {
-      waktu: "08.20 WIB",
-      info: "1. Rizky Pratama (Kursi 04) - Telp: 0852-5566-7788",
-    },
-  };
+  const [passengers, setPassengers] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const handleBukaPopup = (namaLokasi: string) => {
-    const detail = dataTitikJemput[namaLokasi as keyof typeof dataTitikJemput];
-    if (detail) {
-      Alert.alert(
-        `📍 ${namaLokasi}`,
-        `Waktu: ${detail.waktu}\n\nDaftar Penumpang:\n${detail.info}`,
-        [{ text: "OK", style: "default" }],
-      );
-    }
+  useEffect(() => {
+    // Kalau tidak ada schedule_id dari params, ambil dari jadwal hari ini
+    const fetchData = async () => {
+      try {
+        let schedId = schedule_id;
+        if (!schedId) {
+          const res = await api.get("/driver/schedule");
+          schedId = res.data.data?.id;
+        }
+        if (schedId) {
+          const res = await api.get(`/driver/schedule/${schedId}/passengers`);
+          const data = res.data.data ?? [];
+          // Filter hanya yang door_to_door (punya alamat jemput)
+          setPassengers(data.filter((p: any) => p.pickup_address));
+        }
+      } catch {
+        Alert.alert("Error", "Gagal memuat data penjemputan.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [schedule_id]);
+
+  const handleNavigasi = (lat: number, lng: number, name: string) => {
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
+    Linking.openURL(url).catch(() =>
+      Alert.alert("Gagal", "Tidak dapat membuka Google Maps.")
+    );
   };
 
   return (
     <SafeAreaView className="flex-1 bg-[#0D3B66]">
-      <StatusBar barStyle="light-content" backgroundColor="#0D3B66" />
+      <StatusBar barStyle="light-content" />
       <View className="flex-1 bg-[#F8FAFC]">
         <ScrollView
           showsVerticalScrollIndicator={false}
           bounces={false}
           contentContainerStyle={{ paddingBottom: 40 }}
         >
-          {/* HEADER BIRU GELAP */}
+          {/* HEADER */}
           <View className="bg-[#0D3B66] px-6 pt-10 pb-8 rounded-b-[40px]">
             <View className="flex-row justify-between items-center mb-8">
               <View className="flex-row items-center">
@@ -60,7 +73,6 @@ export default function RutePenjemputanScreen() {
                   Driver
                 </Text>
               </View>
-              {/* Tombol Back */}
               <TouchableOpacity
                 onPress={() => router.back()}
                 className="w-10 h-10 bg-white/10 rounded-full justify-center items-center border border-white/20"
@@ -68,120 +80,93 @@ export default function RutePenjemputanScreen() {
                 <Ionicons name="arrow-back" size={20} color="white" />
               </TouchableOpacity>
             </View>
-
             <Text className="text-2xl font-bold text-white mb-1">
               Rute & Penjemputan
             </Text>
             <Text className="text-sm text-gray-300">
-              Urutan lokasi penjemputan hari ini
+              Daftar penumpang yang perlu dijemput
             </Text>
           </View>
 
-          {/* KONTEN UTAMA */}
+          {/* KONTEN */}
           <View className="px-6 mt-6">
             <Text className="text-lg font-bold text-[#1e293b] mb-1">
-              Rute & Titik Jemput
+              Titik Jemput Penumpang
             </Text>
             <Text className="text-xs text-gray-500 mb-4">
-              Ketuk salah satu titik di bawah untuk melihat detail penumpang.
+              Tap navigasi untuk membuka Google Maps ke lokasi penumpang.
             </Text>
 
-            {/* ILUSTRASI PETA / KARTU PETA */}
-            <View className="bg-[#E6F4EA] rounded-3xl h-44 mb-4 justify-center items-center relative overflow-hidden border border-gray-100 shadow-sm">
-              <View className="absolute inset-0 opacity-20 bg-[radial-gradient(#0CA789_1px,transparent_1px)] [background-size:16px_16px]" />
-              <View className="w-full h-full absolute justify-center items-center">
-                <View className="w-4/5 h-2 bg-[#A3E4D7] rotate-12 rounded-full absolute" />
-                <View className="w-3/5 h-2 bg-[#A3E4D7] -rotate-12 rounded-full absolute" />
+            {isLoading ? (
+              <View className="items-center py-10">
+                <ActivityIndicator size="large" color="#0CA789" />
+                <Text className="text-gray-400 text-sm mt-3">Memuat data...</Text>
               </View>
-              <View className="absolute left-20 top-12 bg-[#0CA789] px-3 py-1.5 rounded-full flex-row items-center shadow">
-                <Ionicons name="location" size={14} color="white" />
-                <Text className="text-white text-xs font-bold ml-1">1</Text>
+            ) : passengers.length === 0 ? (
+              <View className="bg-white rounded-3xl p-8 shadow-sm border border-gray-100 items-center mb-6">
+                <Ionicons name="location-outline" size={40} color="#E5E7EB" />
+                <Text className="text-gray-400 font-bold mt-3 text-center">
+                  Tidak ada penumpang dengan lokasi jemput
+                </Text>
+                <Text className="text-gray-300 text-xs mt-1 text-center">
+                  Semua penumpang naik dari terminal
+                </Text>
               </View>
-              <View className="absolute right-24 bottom-12 bg-[#0D3B66] px-3 py-1.5 rounded-full flex-row items-center shadow">
-                <Ionicons name="location" size={14} color="white" />
-                <Text className="text-white text-xs font-bold ml-1">2</Text>
-              </View>
-            </View>
+            ) : (
+              passengers.map((p, index) => (
+                <View
+                  key={p.id}
+                  className="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 mb-3"
+                >
+                  <View className="flex-row items-center mb-3">
+                    <View className="w-10 h-10 bg-emerald-50 rounded-2xl justify-center items-center mr-3">
+                      <Text className="text-[#0CA789] font-bold text-base">{index + 1}</Text>
+                    </View>
+                    <View className="flex-1">
+                      <Text className="text-sm font-bold text-[#1e293b]">
+                        {p.passenger_name}
+                      </Text>
+                      <Text className="text-xs text-gray-400 mt-0.5">
+                        Kursi {p.seat_number}
+                        {p.passenger_phone ? ` • ${p.passenger_phone}` : ""}
+                      </Text>
+                    </View>
+                    <View className={`px-2 py-1 rounded-full ${p.pickup_status === "picked_up" ? "bg-green-50" : "bg-amber-50"}`}>
+                      <Text className={`text-[10px] font-bold ${p.pickup_status === "picked_up" ? "text-green-600" : "text-amber-600"}`}>
+                        {p.pickup_status === "picked_up" ? "Sudah naik" : "Belum naik"}
+                      </Text>
+                    </View>
+                  </View>
 
-            {/* BANNER PERINGATAN GPS */}
-            <View className="bg-amber-50 border border-amber-200/60 rounded-2xl p-3.5 mb-6">
-              <Text className="text-xs text-amber-800 text-center font-medium">
-                Peta ini hanya ilustrasi. Navigasi GPS belum terhubung.
-              </Text>
-            </View>
+                  <View className="flex-row items-start mb-3">
+                    <Ionicons name="location" size={14} color="#EF4444" className="mt-0.5" />
+                    <Text className="text-xs text-gray-600 ml-1 flex-1">
+                      {p.pickup_address ?? "Alamat tidak tersedia"}
+                    </Text>
+                  </View>
 
-            {/* URUTAN PENJEMPUTAN (BISA DIKLIK) */}
-            <Text className="text-base font-bold text-[#1e293b] mb-4">
-              Urutan penjemputan (Ketuk untuk detail)
-            </Text>
+                  {p.pickup_latitude && p.pickup_longitude && (
+                    <TouchableOpacity
+                      onPress={() => handleNavigasi(p.pickup_latitude, p.pickup_longitude, p.passenger_name)}
+                      className="flex-row items-center justify-center bg-[#0CA789] py-2.5 rounded-xl"
+                    >
+                      <Ionicons name="navigate" size={16} color="white" />
+                      <Text className="text-white text-xs font-bold ml-2">
+                        Navigasi ke Lokasi
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              ))
+            )}
 
-            {/* ITEM 1: Terminal Utama */}
+            {/* Tombol ke daftar penumpang */}
             <TouchableOpacity
-              onPress={() => handleBukaPopup("Terminal Utama")}
-              className="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 flex-row items-center justify-between mb-3"
-            >
-              <View className="flex-row items-center flex-1">
-                <View className="w-11 h-11 bg-emerald-50 rounded-2xl justify-center items-center mr-3">
-                  <Text className="text-[#0CA789] font-bold text-base">1</Text>
-                </View>
-                <View className="flex-1">
-                  <Text className="text-sm font-bold text-[#1e293b]">
-                    Terminal Utama
-                  </Text>
-                  <Text className="text-xs text-gray-400 mt-0.5">
-                    08.00 WIB • 2 penumpang (Ketuk untuk lihat)
-                  </Text>
-                </View>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
-            </TouchableOpacity>
-
-            {/* ITEM 2: Pool Mitra */}
-            <TouchableOpacity
-              onPress={() => handleBukaPopup("Pool Mitra")}
-              className="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 flex-row items-center justify-between mb-3"
-            >
-              <View className="flex-row items-center flex-1">
-                <View className="w-11 h-11 bg-emerald-50 rounded-2xl justify-center items-center mr-3">
-                  <Text className="text-[#0CA789] font-bold text-base">2</Text>
-                </View>
-                <View className="flex-1">
-                  <Text className="text-sm font-bold text-[#1e293b]">
-                    Pool Mitra
-                  </Text>
-                  <Text className="text-xs text-gray-400 mt-0.5">
-                    08.10 WIB • 1 penumpang (Ketuk untuk lihat)
-                  </Text>
-                </View>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
-            </TouchableOpacity>
-
-            {/* ITEM 3: Titik Jemput A */}
-            <TouchableOpacity
-              onPress={() => handleBukaPopup("Titik Jemput A")}
-              className="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 flex-row items-center justify-between mb-6"
-            >
-              <View className="flex-row items-center flex-1">
-                <View className="w-11 h-11 bg-emerald-50 rounded-2xl justify-center items-center mr-3">
-                  <Text className="text-[#0CA789] font-bold text-base">3</Text>
-                </View>
-                <View className="flex-1">
-                  <Text className="text-sm font-bold text-[#1e293b]">
-                    Titik Jemput A
-                  </Text>
-                  <Text className="text-xs text-gray-400 mt-0.5">
-                    08.20 WIB • 1 penumpang (Ketuk untuk lihat)
-                  </Text>
-                </View>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
-            </TouchableOpacity>
-
-            {/* TOMBOL AKSI KE SEMUA PENUMPANG */}
-            <TouchableOpacity
-              onPress={() => router.push("/penumpang")}
-              className="w-full bg-[#0CA789] py-4 rounded-2xl items-center shadow-sm"
+              onPress={() => router.push({
+                pathname: "/(driver)/penumpang",
+                params: { schedule_id: schedule_id ?? "" },
+              } as any)}
+              className="w-full bg-[#0D3B66] py-4 rounded-2xl items-center shadow-sm mt-2"
             >
               <Text className="text-white text-sm font-bold">
                 Lihat Semua Penumpang

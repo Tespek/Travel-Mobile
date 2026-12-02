@@ -2,16 +2,16 @@ import { useAuthStore } from "@/stores/authStore";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-    Alert,
-    Dimensions,
-    KeyboardAvoidingView,
-    Platform,
-    SafeAreaView,
-    ScrollView,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  Dimensions,
+  KeyboardAvoidingView,
+  Platform,
+  SafeAreaView,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
@@ -33,7 +33,7 @@ export default function LoginDriverScreen() {
       // Cek role user setelah login
       const user = useAuthStore.getState().user;
       if (user?.role === "driver") {
-        router.replace("/(driver)/");
+        router.replace("/(driver)");
       } else {
         Alert.alert("Akses Ditolak", "Akun ini bukan akun driver.");
         await useAuthStore.getState().logout();
@@ -134,19 +134,10 @@ export default function LoginDriverScreen() {
                 </Text>
               </TouchableOpacity>
 
-              {/* NAVIGASI BARU: Pindah ke Register Driver */}
-              <View className="flex-row justify-center items-center mt-6">
-                <Text className="text-xs text-gray-500">
-                  Belum punya akun mitra?{" "}
-                </Text>
-                <TouchableOpacity
-                  onPress={() => router.replace("/(auth)/register-driver")}
-                >
-                  <Text className="text-xs font-bold text-[#0CA789]">
-                    Daftar di sini
-                  </Text>
-                </TouchableOpacity>
-              </View>
+            <View className="items-center mt-6">
+              <Text className="text-xs text-gray-400">
+                Akun driver diberikan oleh Admin Travel
+              </Text>
             </View>
 
             {/* Teks Footer */}
@@ -154,6 +145,7 @@ export default function LoginDriverScreen() {
               <Text className="text-[10px] text-gray-400">
                 Akses khusus pengemudi PT Bintang Lestari Putra
               </Text>
+            </View>
             </View>
           </View>
         </ScrollView>
