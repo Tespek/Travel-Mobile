@@ -27,7 +27,7 @@ export default function PusatBantuanScreen() {
     }
   // Buka WhatsApp ke nomor CS
   const { Linking } = require("react-native");
-  const nomorCS = "6281234567890"; // ganti dengan nomor CS yang sebenarnya
+  const nomorCS = "085837418823"; // ganti dengan nomor CS yang sebenarnya
   const pesanWA = encodeURIComponent(`Halo, saya butuh bantuan:\n\n${pesan}`);
   Linking.openURL(`https://wa.me/${nomorCS}?text=${pesanWA}`).catch(() => {
     Alert.alert("Gagal", "Tidak dapat membuka WhatsApp.");
@@ -101,17 +101,6 @@ export default function PusatBantuanScreen() {
               Kirim Pesan
             </Text>
           </TouchableOpacity>
-        </View>
-
-        {/* PERTANYAAN UMUM (FAQ) */}
-        <View className="bg-white p-5 rounded-3xl shadow-sm border border-gray-100 mb-6">
-          <Text className="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider">
-            Pertanyaan Umum
-          </Text>
-          <FAQItem question="Bagaimana cara membatalkan tiket?" />
-          <FAQItem question="Apakah tiket bisa di-refund?" />
-          <FAQItem question="Bagaimana cara mengubah jadwal keberangkatan?" />
-          <FAQItem question="Di mana saya bisa melihat titik jemput?" />
         </View>
 
         {/* TOMBOL WHATSAPP CS */}

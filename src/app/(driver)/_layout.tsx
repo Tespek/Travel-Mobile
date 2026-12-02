@@ -29,7 +29,7 @@ export default function DriverLayout() {
         options={{
           title: "Beranda",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" size={size} color={color} />
+            <Ionicons name="home-outline" size={size} color={color ?? undefined} />
           ),
         }}
       />
@@ -38,7 +38,7 @@ export default function DriverLayout() {
         options={{
           title: "Perjalanan",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="map-outline" size={size} color={color} />
+            <Ionicons name="map-outline" size={size} color={color ?? undefined} />
           ),
         }}
       />
@@ -47,7 +47,7 @@ export default function DriverLayout() {
         options={{
           title: "Penumpang",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="people-outline" size={size} color={color} />
+            <Ionicons name="people-outline" size={size} color={color ?? undefined} />
           ),
         }}
       />
@@ -56,7 +56,7 @@ export default function DriverLayout() {
         options={{
           title: "Profil",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-circle-outline" size={size} color={color} />
+            <Ionicons name="person-circle-outline" size={size} color={color ?? undefined} />
           ),
         }}
       />

@@ -135,7 +135,7 @@ export default function LoginScreen() {
                 </View>
               </View>
 
-              <TouchableOpacity className="items-end mb-8 mt-2">
+              <TouchableOpacity className="items-end mb-8 mt-2" onPress={() => router.push("/(auth)/lupa-sandi")}>
                 <Text className="text-[#00B4D8] font-bold text-sm">
                   Lupa kata sandi?
                 </Text>
